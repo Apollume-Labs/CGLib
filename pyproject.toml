@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cglib"
+version = "0.1.0"
+description = "A lightweight Camera Geometry Library for calibration, undistortion and measuring on a plane"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Zakariae Mrabet" }]
+maintainers = [{ name = "Apollume", email = "contact@apollume.com" }]
+requires-python = ">=3.10"
+keywords = ["camera calibration", "computer vision", "lens distortion", "machine vision"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.26", "opencv-python>=4.10"]
+
+[project.optional-dependencies]
+dev = ["mypy", "pytest", "pytest-cov", "ruff"]
+
+[project.scripts]
+cglib = "cglib.cli:main"
+
+[project.urls]
+Homepage = "https://apollume.com"
+Repository = "https://github.com/Apollume-Labs/CGLib"
+Issues = "https://github.com/Apollume-Labs/CGLib/issues"
+Changelog = "https://github.com/Apollume-Labs/CGLib/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+packages = ["cglib"]
+
+[tool.setuptools.package-data]
+cglib = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+packages = ["cglib"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["cglib"]
+
+[tool.coverage.report]
+fail_under = 95
+exclude_also = ["if __name__ == .__main__.:"]
