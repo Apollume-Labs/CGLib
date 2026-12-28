@@ -114,10 +114,12 @@ def test_measure_rejects_wrong_values():
 
 
 def test_verdicts():
-    assert [api._verdict(error).split(".")[0] for error in (0.2, 0.7, 3)] == [
+    cases = [(0.2, 60), (0.7, 60), (3, 60), (0.2, 2)]
+    assert [api._verdict(error, tilt).split(".")[0] for error, tilt in cases] == [
         "Good",
         "Not very good",
         "Bad",
+        "Do not use this camera yet",
     ]
 
 
@@ -383,3 +385,22 @@ def test_web_command_explains_a_wrong_port(server, capsys):
     assert "choose another one with --port" in capsys.readouterr().err
     assert main(["web", "--port", "70000", "--no-browser"]) == 1
     assert "between 0 and 65535" in capsys.readouterr().err
+
+
+def test_a_tiff_with_two_sizes_is_refused():
+    # OpenCV would use the first size, so a small second one could hide a huge picture.
+    entries = [(256, 30000), (257, 30000), (256, 10), (257, 10)]
+    tags = b"".join(struct.pack("<HHII", tag, 4, 1, value) for tag, value in entries)
+    tiff = b"II*\x00" + struct.pack("<IH", 8, len(entries)) + tags + bytes(4)
+    with pytest.raises(ValueError, match="damaged"):
+        image_size(tiff)
+
+
+def test_a_program_that_sends_very_slowly_is_stopped(server, monkeypatch):
+    monkeypatch.setattr(web, "_BODY_TIME", -1)
+    with socket.create_connection(("127.0.0.1", server.port), timeout=10) as connection:
+        connection.sendall(
+            f"POST /api/preview HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+            "Content-Type: application/octet-stream\r\nContent-Length: 10\r\n\r\nab".encode()
+        )
+        assert b"408" in connection.recv(100)

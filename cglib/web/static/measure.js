@@ -1,7 +1,7 @@
 // Tab 3: distances between points on a flat surface.
 import { NO_CAMERA, cameraSize, getCamera, onCamera } from "./camera.js";
 import {
-  byId, clearPicture, dropArea, fill, filePicker, make, newest, save, say, sayError, showPicture,
+  byId, clearPicture, dropArea, fill, fillForNow, filePicker, make, newest, save, say, sayError, showPicture,
   values,
 } from "./page.js";
 import { getExample, getJson, sendJson, sendPicture } from "./server.js";
@@ -20,11 +20,12 @@ let ownPicture = false; // false while the photo of the board is shown
 let lines = []; // { points: [[x, y], [x, y]], distance }
 let first = null; // the first point of the next line
 let cross = [0, 0]; // moved with the arrow keys
+let restoreBoard = null; // puts back the board size from before the examples
 const startSurface = newest();
 const startPicture = newest();
 
 export function setUpMeasure() {
-  filePicker(byId("choose-surface"), byId("surface-input"), ([file]) => useSurface(file));
+  filePicker(byId("choose-surface"), byId("surface-input"), ([file]) => useOwnSurface(file));
   filePicker(byId("choose-measure"), byId("measure-input"), ([file]) => usePicture(file));
   dropArea(stage, ([file]) => usePicture(file));
   byId("example-measure").addEventListener("click", useExamples);
@@ -70,6 +71,12 @@ export function suggestBoard(board) {
   if (!boardPhoto) fill(surfaceForm, board);
 }
 
+function useOwnSurface(file) {
+  restoreBoard?.();
+  restoreBoard = null;
+  return useSurface(file);
+}
+
 function useSurface(file) {
   boardPhoto = file;
   byId("measure-example-note").hidden = true;
@@ -101,6 +108,7 @@ async function findSurface() {
     if (!isNewest()) return;
     surface = position;
     say(message, "Surface found.");
+    say(byId("line-message"));
     if (!ownPicture) await showInStage(file);
   } catch (error) {
     if (isNewest()) sayError(message, error);
@@ -168,7 +176,8 @@ async function useExamples() {
       await getExample(examples.board_picture),
       await getExample(examples.picture),
     ];
-    fill(surfaceForm, examples.board);
+    restoreBoard?.();
+    restoreBoard = fillForNow(surfaceForm, examples.board);
     await usePicture(table);
     await useSurface(board);
     const note = byId("measure-example-note");

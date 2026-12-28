@@ -12,6 +12,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 import traceback
 import webbrowser
 from collections.abc import Callable
@@ -27,6 +28,7 @@ DEFAULT_PORT = 8765
 MAX_BODY = 100_000_000  # bytes, for one picture
 MAX_JSON = 20_000_000
 _TIMEOUT = 30  # seconds without any byte from the browser
+_BODY_TIME = 60  # seconds for a whole picture, which comes from this same computer
 
 _HOST = "127.0.0.1"
 _JSON = "application/json"
@@ -223,7 +225,21 @@ class _Handler(BaseHTTPRequestHandler):
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
                 f"this file is too large, the limit is {limit // 1_000_000} MB",
             )
-        return self.rfile.read(length)
+        return self._read(length)
+
+    def _read(self, length: int) -> bytes:
+        """The body. A program that sends it very slowly must not block the others."""
+        end = time.monotonic() + _BODY_TIME
+        body = bytearray()
+        while len(body) < length:
+            if time.monotonic() > end:
+                self.close_connection = True
+                raise Refused(HTTPStatus.REQUEST_TIMEOUT, "the file took too long to arrive")
+            chunk = self.rfile.read1(min(length - len(body), 1 << 20))
+            if not chunk:
+                raise ConnectionError
+            body += chunk
+        return bytes(body)
 
     def _length(self) -> int | None:
         text = self.headers.get("Content-Length", "")

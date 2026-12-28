@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 _FORMAT_VERSION = 1
+_MAX_SIDE = 1_000_000
 # OpenCV stops after 5 steps by default, which is not enough near the corners of a wide lens.
 _CRITERIA = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 100, 1e-10)
 
@@ -32,8 +33,15 @@ class Camera:
     def __post_init__(self) -> None:
         matrix = np.array(self.matrix, dtype=np.float64)
         distortion = np.array(self.distortion, dtype=np.float64).ravel()
-        if self.width <= 0 or self.height <= 0:
-            raise ValueError("width and height must be positive")
+        for side in ("width", "height"):
+            value = getattr(self, side)
+            if value <= 0:
+                raise ValueError("width and height must be positive")
+            if value > _MAX_SIDE:
+                raise ValueError(f"width and height must be at most {_MAX_SIDE} pixels")
+            if value != int(value):
+                raise ValueError("width and height must be whole numbers")
+            object.__setattr__(self, side, int(value))
         if matrix.shape != (3, 3):
             raise ValueError(f"matrix must be 3x3, got {matrix.shape}")
         if distortion.size not in (4, 5, 8, 12, 14):
@@ -42,6 +50,8 @@ class Camera:
             raise ValueError("matrix and distortion must be finite numbers")
         if matrix[0, 0] <= 0 or matrix[1, 1] <= 0:
             raise ValueError("focal lengths must be positive")
+        if not np.isfinite(np.linalg.cond(matrix)) or np.linalg.matrix_rank(matrix) < 3:
+            raise ValueError("matrix must have an inverse")
         # Read-only, so a camera shared between threads cannot change.
         matrix.setflags(write=False)
         distortion.setflags(write=False)
@@ -126,8 +136,8 @@ class Camera:
         missing = {"width", "height", "matrix", "distortion"} - data.keys()
         if missing:
             raise ValueError(f"{name} has no {', '.join(sorted(missing))}")
-        if type(data["width"]) is not int or type(data["height"]) is not int:
-            raise ValueError(f"{name} has a width or height that is not a whole number")
+        if isinstance(data["width"], bool) or isinstance(data["height"], bool):
+            raise ValueError(f"{name} has a value that is not a number")
         try:
             return cls(data["width"], data["height"], data["matrix"], data["distortion"])
         except (TypeError, OverflowError) as problem:

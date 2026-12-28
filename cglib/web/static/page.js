@@ -63,6 +63,23 @@ export function clearPicture(img) {
   img.removeAttribute("src");
 }
 
+// Browsers and OpenCV do not turn these the same way when a file asks for a rotation. The page must
+// show the same pixels that are measured.
+async function needsConversion(file) {
+  const start = new TextDecoder("latin1").decode(await file.slice(0, 12).arrayBuffer());
+  return start.startsWith("II*") || start.startsWith("MM") || start.endsWith("WEBP");
+}
+
+/** Fill a form with example values. Gives a function that puts the old ones back, if unchanged. */
+export function fillForNow(form, example) {
+  const before = values(form);
+  fill(form, example);
+  const filled = JSON.stringify(values(form));
+  return () => {
+    if (JSON.stringify(values(form)) === filled) fill(form, before);
+  };
+}
+
 /** Show a picture file. Formats that the browser cannot show are converted first. */
 export async function showPicture(img, file) {
   const load = async (blob) => {
@@ -71,6 +88,7 @@ export async function showPicture(img, file) {
     await img.decode();
   };
   try {
+    if (await needsConversion(file)) throw new Error("converted");
     await load(file);
   } catch {
     await load(await (await sendPicture("/api/preview", file)).blob());

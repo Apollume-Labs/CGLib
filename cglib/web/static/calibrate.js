@@ -2,7 +2,7 @@
 import { cameraSize, setCamera } from "./camera.js";
 import { suggestBoard } from "./measure.js";
 import {
-  byId, clearPicture, dropArea, fill, filePicker, make, save, say, sayError, showPicture, values,
+  byId, clearPicture, dropArea, fillForNow, filePicker, make, save, say, sayError, showPicture, values,
 } from "./page.js";
 import { getExample, getJson, sendJson, sendPicture } from "./server.js";
 
@@ -15,6 +15,7 @@ const MIN_PHOTOS = 4;
 let photos = [];
 let busy = false;
 let result = null;
+let restoreBoard = null; // puts back the board size from before the examples
 
 const boardForm = byId("board-form");
 const message = byId("photo-message");
@@ -109,6 +110,11 @@ function removeAll() {
   photos = [];
   byId("photos").replaceChildren();
   byId("example-note").hidden = true;
+  if (restoreBoard) {
+    restoreBoard();
+    restoreBoard = null;
+    suggestBoard(values(boardForm));
+  }
   say(message);
   forgetResult();
   update();
@@ -119,7 +125,7 @@ async function useExamples() {
   setBusy(true);
   try {
     const examples = await getJson("/api/examples");
-    fill(boardForm, examples.board);
+    restoreBoard = fillForNow(boardForm, examples.board);
     suggestBoard(examples.board);
     say(byId("board-message"));
     byId("example-note").hidden = false;
@@ -134,6 +140,7 @@ async function useExamples() {
 }
 
 async function run() {
+  const button = document.activeElement;
   say(message);
   forgetResult();
   setBusy(true);
@@ -143,6 +150,8 @@ async function run() {
     sayError(message, error);
   }
   setBusy(false);
+  // The button could not keep the focus while it was disabled.
+  if (document.activeElement === document.body) button.focus();
 }
 
 async function calibrate(board) {

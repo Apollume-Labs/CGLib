@@ -100,3 +100,21 @@ def test_from_dict_rejects_values_that_are_not_numbers(change):
 def test_contains():
     assert CAMERA.contains([[-0.5, -0.5], [959.5, 719.5]])
     assert not CAMERA.contains([[10, 10], [960, 10]])
+
+
+def test_a_resized_camera_can_be_saved_and_loaded(tmp_path):
+    CAMERA.resized(480.0, 360.0).save(tmp_path / "camera.json")
+    assert Camera.load(tmp_path / "camera.json").size == (480, 360)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"width": 960.5}, "whole numbers"),
+        ({"width": 10**400}, "at most"),
+        ({"matrix": [[800, 0, 0], [0, 800, 0], [0, 0, 0]]}, "inverse"),
+    ],
+)
+def test_rejects_cameras_that_cannot_exist(change, message):
+    with pytest.raises(ValueError, match=message):
+        Camera.from_dict({**CAMERA.to_dict(), **change})

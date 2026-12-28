@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from cglib.calibration import LARGE_GAP, Calibration, calibrate, read_image
+from cglib.calibration import LARGE_GAP, LOW_TILT, Calibration, calibrate, read_image
 from cglib.camera import Camera
 from cglib.chessboard import Chessboard
 from cglib.plane import Plane
@@ -96,6 +96,12 @@ def _calibrate(args: argparse.Namespace) -> None:
             print(f"{path}: board not found, image not used")
     result.camera.save(args.output)
     print(f"total error {result.error:.3f} px, saved to {args.output}")
+    if result.tilt < LOW_TILT:
+        print(
+            "warning: the board has almost the same angle in all photos, so the camera can be "
+            "wrong although the error is low.\nAdd photos with the board tilted to the left, "
+            "right, top and bottom."
+        )
     if result.uncovered > LARGE_GAP:
         print(_coverage_warning(result))
 

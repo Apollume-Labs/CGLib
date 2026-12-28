@@ -24,13 +24,14 @@ def paper(columns: int, rows: int, square: float) -> tuple[str | None, float, fl
 
 def paper_note(columns: int, rows: int, square: float) -> str:
     """Which paper the board needs, and what to change when it does not fit A4."""
-    name, _, _ = paper(columns, rows, square)
+    name, page_width, page_height = paper(columns, rows, square)
+    turn = "landscape" if page_width > page_height else "portrait"
     if name == "A4":
-        return "The board fits on A4 paper."
+        return f"The board fits on A4 paper, {turn}."
     width, height = _needed(columns, rows, square)
     note = f"The board needs a page of {width:g} x {height:g} mm. It does not fit on A4 paper."
     if name:
-        note += f" It fits on {name}."
+        note += f" It fits on {name}, {turn}."
     # The same limits as _needed(), solved for the square size.
     largest = max(
         min(across / (columns + 3), (down - _FOOTER) / (rows + 3))
@@ -62,6 +63,7 @@ def svg(columns: int, rows: int, square: float) -> str:
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{page_width:g}mm" height="{page_height:g}mm" \
 viewBox="0 0 {page_width:g} {page_height:g}">
+<style>@page {{ size: {page_width:g}mm {page_height:g}mm; margin: 0 }}</style>
 <path fill="#fff" d="M0 0H{page_width:g}V{page_height:g}H0Z"/>
 <g fill="#000">
 {squares}

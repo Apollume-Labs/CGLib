@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from cglib import examples
-from cglib.calibration import LARGE_GAP, calibrate_corners
+from cglib.calibration import LARGE_GAP, LOW_TILT, calibrate_corners
 from cglib.camera import Camera
 from cglib.chessboard import Chessboard
 from cglib.plane import Plane
@@ -61,7 +61,8 @@ def calibrate(data: Json) -> Json:
     return {
         **describe(result.camera.to_dict()),
         "error": result.error,
-        "verdict": _verdict(result.error),
+        "verdict": _verdict(result.error, result.tilt),
+        "tilt": result.tilt,
         "view_errors": [result.view_errors[index] for index in corners],
         "coverage": result.coverage.tolist(),
         "uncovered": result.uncovered,
@@ -148,7 +149,13 @@ def _photo_name(index: int) -> str:
     return f"example_{index + 1:02}.png"
 
 
-def _verdict(error: float) -> str:
+def _verdict(error: float, tilt: float) -> str:
+    if error < HIGH_ERROR and tilt < LOW_TILT:
+        return (
+            "Do not use this camera yet. The board has almost the same angle in all photos, so the "
+            "result can be wrong although the error is low. Add photos with the board tilted to "
+            "the left, right, top and bottom."
+        )
     if error < GOOD_ERROR:
         return f"Good. Below {GOOD_ERROR} px is normal for a sharp camera."
     if error < HIGH_ERROR:

@@ -51,6 +51,8 @@ class Plane:
             rotation,
             translation,
         )
+        if not (np.isfinite(rotation).all() and np.isfinite(translation).all()):
+            raise ValueError("the position of the chessboard could not be computed")
         return cls(camera, cv2.Rodrigues(rotation)[0], translation)
 
     def locate(self, pixels: np.ndarray) -> np.ndarray:

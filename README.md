@@ -40,7 +40,7 @@ Your photos never leave your computer. The page works without internet, and othe
 cglib board --columns 9 --rows 6 --square 20 -o board.svg
 ```
 
-Open the file in a browser and print it at 100% (actual size). Then check the line at the bottom of the page with a ruler. The command says when the board does not fit on A4 paper. In Python, use `board.save_svg("board.svg")`.
+Open the file in a browser and print it at 100% (actual size), on the paper and in the direction (landscape or portrait) that the command names. Then check the line at the bottom of the page with a ruler. The command says when the board does not fit on A4 paper. In Python, use `board.save_svg("board.svg")`.
 
 ## Calibrate
 
@@ -61,7 +61,9 @@ print(result.uncovered)  # share of the picture without any board corner, 0 is b
 result.camera.save("camera.json")
 ```
 
-A low error is not enough. The camera is less accurate in the parts of the picture where the board was never seen. `result.coverage` counts the corners in 6 rows and 8 columns of the picture.
+A low error is not enough. The board must also be tilted to different sides: when all photos show it from the same angle, the camera can be 20% wrong with a very low error. `result.tilt` is the largest angle between two photos, in degrees. It should be above 15.
+
+The camera is less accurate in the parts of the picture where the board was never seen. `result.coverage` counts the corners in 6 rows and 8 columns of the picture.
 
 ## Undistort
 

@@ -6,7 +6,7 @@ import pytest
 from conftest import BOARD, CAMERA, POSES, photo, pose
 
 from cglib import Calibration, Camera, Chessboard, Plane, Undistorter, calibrate
-from cglib.calibration import calibrate_corners
+from cglib.calibration import LOW_TILT, calibrate_corners
 from cglib.cli import main
 from cglib.examples import EDGE_POSES, PLATE, TABLE_POSE, paint_board_on_table, plate_corners
 
@@ -192,3 +192,23 @@ def test_detect_rejects_other_input(image):
 def test_plane_rejects_another_image_size():
     with pytest.raises(ValueError, match="size of the camera"):
         Plane.from_image(CAMERA, BOARD, np.zeros((10, 10), np.uint8))
+
+
+def test_a_board_that_is_never_tilted_is_reported(result, tmp_path, capsys):
+    places = [(0, 0), (-150, -90), (150, -90), (-150, 90), (150, 90)]
+    files = []
+    for x, y in places:
+        files.append(str(tmp_path / f"{x}_{y}.png"))
+        cv2.imwrite(files[-1], photo(*pose(0, 0, 0, x, y, 700)))
+    flat = calibrate(files, BOARD)
+    assert flat.error < 0.5  # the error alone does not show the problem
+    assert flat.tilt < LOW_TILT < result.tilt
+
+    command = ["calibrate", *files, "--columns", "9", "--rows", "6", "--square", "25"]
+    assert main([*command, "-o", str(tmp_path / "camera.json")]) == 0
+    assert "almost the same angle" in capsys.readouterr().out
+
+
+def test_plane_rejects_corners_that_are_all_the_same():
+    with pytest.raises(ValueError, match="could not be computed"):
+        Plane.from_corners(CAMERA, BOARD, np.full((54, 2), 100.0))

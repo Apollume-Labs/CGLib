@@ -62,6 +62,8 @@ def _tiff(data: bytes) -> tuple[int, ...]:
     for index in range(struct.unpack_from(order + "H", data, start)[0]):
         entry = start + 2 + 12 * index
         tag, kind = struct.unpack_from(order + "HH", data, entry)
+        if tag in values:  # OpenCV would use the first one, and this function the last one
+            raise KeyError(tag)
         if tag in (256, 257):
             values[tag] = struct.unpack_from(order + ("H" if kind == 3 else "I"), data, entry + 8)[
                 0

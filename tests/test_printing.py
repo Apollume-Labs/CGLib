@@ -49,11 +49,11 @@ def test_file_has_a_line_to_check_with_a_ruler(tmp_path):
 
 
 def test_paper():
-    assert Chessboard(9, 6, 20).paper == "The board fits on A4 paper."
-    assert Chessboard(6, 9, 20).paper == "The board fits on A4 paper."
+    assert Chessboard(9, 6, 20).paper == "The board fits on A4 paper, landscape."
+    assert Chessboard(6, 9, 20).paper == "The board fits on A4 paper, portrait."
     assert Chessboard(9, 6, 25).paper == (
-        "The board needs a page of 300 x 241 mm. It does not fit on A4 paper. It fits on A3. "
-        "For A4, use squares of 21 mm or less."
+        "The board needs a page of 300 x 241 mm. It does not fit on A4 paper. "
+        "It fits on A3, landscape. For A4, use squares of 21 mm or less."
     )
     assert "A3" not in Chessboard(9, 6, 60).paper
     # The advice is right: that size fits, and the next one does not.
