@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CGLib</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 -5 250 250" aria-hidden="true"><path d="M20 220 L104 20 H136 L186.4 140 H150.4 L120 67.6 L56 220 Z M168.88 184 H204.88 L220 220 H184 Z" fill="#f2f2f0"/><rect x="100" y="151" width="146" height="22" fill="#FF5A1F"/></svg>
+    <span>CGLib</span>
+  </div>
+  <nav aria-label="Steps">
+    <a href="#calibrate" aria-current="page">1. Calibrate</a>
+    <a href="#correct">2. Correct</a>
+    <a href="#measure">3. Measure</a>
+  </nav>
+</header>
+
+<noscript><p class="error">This page needs JavaScript.</p></noscript>
+
+<main id="calibrate">
+  <div class="intro">
+    <h1>Calibrate the camera</h1>
+    <p>Photos stay on this computer. Print the board, glue it to something flat, and photograph it in every part of the picture. Keep the same zoom and focus.</p>
+  </div>
+  <div class="columns">
+    <section class="wide">
+      <form class="fields" id="board-form" novalidate>
+        <label>Inner corners in a row<input name="columns" value="9" inputmode="numeric" autocomplete="off"></label>
+        <label>Inner corners in a column<input name="rows" value="6" inputmode="numeric" autocomplete="off"></label>
+        <label>Square size (mm)<input name="square" value="20" inputmode="decimal" autocomplete="off"></label>
+      </form>
+      <div class="row">
+        <p class="grow hint">An inner corner is where four squares meet. A board of 10 x 7 squares has 9 x 6.</p>
+        <button type="button" id="save-board">Save board to print</button>
+      </div>
+      <p class="message" id="board-message" role="status"></p>
+
+      <div class="drop" id="photo-drop">
+        <span class="grow">Drop 10 to 20 photos of the board here</span>
+        <button type="button" id="choose-photos">Choose photos</button>
+        <button type="submit" form="board-form" id="run-calibration" class="primary" disabled>Calibrate</button>
+        <input type="file" id="photo-input" accept="image/*,.tif,.tiff" multiple hidden>
+      </div>
+      <div class="row">
+        <button type="button" id="example-photos">Try with example photos</button>
+        <button type="button" id="remove-photos" hidden>Remove all photos</button>
+      </div>
+      <div class="progress" id="photo-progress" hidden>
+        <progress></progress><span role="status"></span>
+      </div>
+      <p class="message" id="photo-message" role="status"></p>
+      <p class="note" id="example-note" hidden>These photos are artificial. CGLib drew them, no camera took them. In the last one, a part of the board is outside the picture on purpose.</p>
+      <ul class="photos" id="photos" aria-label="Photos"></ul>
+    </section>
+
+    <aside id="calibration-result" aria-label="Result">
+      <div id="no-result">
+        <h2>Result</h2>
+        <p class="hint">The error, the coverage and the camera file appear here after you calibrate.</p>
+      </div>
+      <div id="result" class="stack" hidden>
+        <div>
+          <h2 class="label">Average error</h2>
+          <output class="big" id="error"></output>
+          <p class="hint" id="verdict"></p>
+        </div>
+        <div>
+          <h2>Where the board was seen</h2>
+          <div class="coverage" id="coverage" role="img"></div>
+          <p class="hint" id="coverage-text"></p>
+        </div>
+        <dl id="facts"></dl>
+        <button type="button" id="save-camera">Save camera.json</button>
+        <p class="hint">Keep this file. You can use it as long as the zoom, the focus and the image size stay the same.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<main id="correct" hidden>
+  <div class="intro">
+    <h1>Remove the lens distortion</h1>
+    <p>Move the slider to compare. Lines that are straight in reality must be straight in the corrected picture.</p>
+  </div>
+  <div class="columns">
+    <section class="wide">
+      <div class="stage empty" id="compare">
+        <p class="placeholder">Choose a picture to see it here.</p>
+        <img class="before" alt="Original picture" hidden>
+        <img class="after" alt="Corrected picture" hidden>
+        <div class="divider" hidden></div>
+      </div>
+      <label class="slider"><span class="ends"><span>Original</span><span>Corrected</span></span>
+        <input type="range" id="compare-slider" value="50" min="0" max="100" step="0.5" aria-label="Position of the line between original and corrected" disabled></label>
+      <p class="note" id="correct-example-note" hidden>This picture is artificial. CGLib drew it, no camera took it.</p>
+    </section>
+    <aside>
+      <div data-camera></div>
+      <div class="group">
+        <h2>Picture</h2>
+        <p class="file-name" id="correct-name">No picture yet</p>
+        <button type="button" class="primary" id="choose-correct">Choose a picture</button>
+        <button type="button" id="example-correct">Use the example picture</button>
+        <input type="file" id="correct-input" accept="image/*,.tif,.tiff" hidden>
+        <p class="message" id="correct-message" role="status"></p>
+      </div>
+      <label class="check"><input type="checkbox" id="keep-all"><span>Keep every pixel<small>Adds black borders.</small></span></label>
+      <button type="button" id="save-corrected" disabled>Save corrected picture</button>
+    </aside>
+  </div>
+</main>
+
+<main id="measure" hidden>
+  <div class="intro">
+    <h1>Measure on the surface</h1>
+    <p>Put the board on the surface once and take a photo. Then measure in every picture from the same fixed camera.</p>
+  </div>
+  <div class="columns">
+    <section class="wide">
+      <div class="row toolbar">
+        <span class="grow" id="next-step" role="status">First add the photo of the board.</span>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="1" aria-pressed="true">Fit</button>
+          <button type="button" data-zoom="2" aria-pressed="false">2x</button>
+          <button type="button" data-zoom="4" aria-pressed="false">4x</button>
+        </div>
+      </div>
+      <div class="stage empty" id="ruler">
+        <p class="placeholder">The picture to measure appears here.</p>
+        <div class="canvas" hidden>
+          <img alt="Picture to measure">
+          <svg tabindex="0" role="application" aria-label="Measuring area. Move the cross with the arrow keys, 10 pixels with Shift. Press Enter to place a point, Escape to cancel it."></svg>
+        </div>
+      </div>
+      <p class="message" id="line-message" role="status"></p>
+      <p class="hint">Click two points on the surface. The top of a thick object is closer to the camera, so it looks larger than it is.</p>
+      <p class="note" id="measure-example-note" hidden></p>
+      <details>
+        <summary>Type the pixels of a line</summary>
+        <form class="fields" id="line-form" novalidate>
+          <label>Start x<input name="x1" inputmode="decimal" autocomplete="off"></label>
+          <label>Start y<input name="y1" inputmode="decimal" autocomplete="off"></label>
+          <label>End x<input name="x2" inputmode="decimal" autocomplete="off"></label>
+          <label>End y<input name="y2" inputmode="decimal" autocomplete="off"></label>
+          <button type="submit">Add line</button>
+        </form>
+      </details>
+    </section>
+    <aside>
+      <div data-camera></div>
+      <div class="group">
+        <h2>Surface</h2>
+        <form class="fields" id="surface-form" novalidate>
+          <label>Corners in a row<input name="columns" value="9" inputmode="numeric" autocomplete="off"></label>
+          <label>Corners in a column<input name="rows" value="6" inputmode="numeric" autocomplete="off"></label>
+          <label>Square (mm)<input name="square" value="20" inputmode="decimal" autocomplete="off"></label>
+        </form>
+        <p class="file-name" id="surface-name">No photo of the board yet</p>
+        <button type="button" class="primary" id="choose-surface">Choose the photo of the board</button>
+        <button type="button" id="example-measure">Use the example pictures</button>
+        <input type="file" id="surface-input" accept="image/*,.tif,.tiff" hidden>
+        <p class="message" id="surface-message" role="status"></p>
+      </div>
+      <div class="group">
+        <h2>Picture to measure</h2>
+        <p class="file-name" id="measure-name">No picture yet</p>
+        <button type="button" id="choose-measure">Choose a picture</button>
+        <input type="file" id="measure-input" accept="image/*,.tif,.tiff" hidden>
+        <p class="message" id="measure-message" role="status"></p>
+      </div>
+      <div class="group">
+        <h2>Distances</h2>
+        <p class="hint" id="no-lines">No lines yet.</p>
+        <ol class="lines" id="lines"></ol>
+        <div class="row">
+          <button type="button" id="remove-line" disabled>Remove last</button>
+          <button type="button" id="save-csv" disabled>Save as CSV</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<template id="camera-template">
+  <div class="group">
+    <h2>Camera</h2>
+    <p class="file-name" data-name></p>
+    <button type="button">Use a camera file</button>
+    <input type="file" accept=".json,application/json" hidden>
+    <p class="message" role="status"></p>
+  </div>
+</template>
+</body>
+</html>

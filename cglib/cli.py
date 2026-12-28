@@ -15,6 +15,7 @@ from cglib.camera import Camera
 from cglib.chessboard import Chessboard
 from cglib.plane import Plane
 from cglib.undistort import Undistorter
+from cglib.web.server import DEFAULT_PORT, serve
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -53,6 +54,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="two pixels of the original image, can be used many times",
     )
     command.set_defaults(run=_measure)
+
+    command = commands.add_parser("web", help="open the web app, for this computer only")
+    command.add_argument("--port", type=int, default=DEFAULT_PORT)
+    command.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    command.set_defaults(run=lambda args: serve(args.port, open_browser=not args.no_browser))
 
     args = parser.parse_args(argv)
     try:
