@@ -87,3 +87,16 @@ def test_load_names_missing_fields(tmp_path):
 def test_rejects_points_with_a_wrong_shape():
     with pytest.raises(ValueError, match="shape"):
         CAMERA.rays([1, 2])
+
+
+@pytest.mark.parametrize(
+    "change", [{"width": "3"}, {"width": True}, {"matrix": [[{}]]}, {"distortion": ["a"]}]
+)
+def test_from_dict_rejects_values_that_are_not_numbers(change):
+    with pytest.raises(ValueError):
+        Camera.from_dict({**CAMERA.to_dict(), **change})
+
+
+def test_contains():
+    assert CAMERA.contains([[-0.5, -0.5], [959.5, 719.5]])
+    assert not CAMERA.contains([[10, 10], [960, 10]])

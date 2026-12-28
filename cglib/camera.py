@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -85,6 +86,12 @@ class Camera:
         straight = cv2.undistortImagePoints(pixels, self.matrix, self.distortion, None, _CRITERIA)
         return straight.reshape(-1, 2)
 
+    def contains(self, pixels: np.ndarray) -> bool:
+        """Whether all the pixels (N, 2) are inside the image."""
+        pixels = _points(pixels, 2)
+        # Pixel centres are at whole numbers, so the image starts at -0.5.
+        return bool(((pixels >= -0.5) & (pixels <= np.array(self.size) - 0.5)).all())
+
     def resized(self, width: int, height: int) -> Camera:
         """The same camera after the whole image is resized (not cropped)."""
         sx, sy = width / self.width, height / self.height
@@ -94,25 +101,37 @@ class Camera:
 
     def save(self, path: str | Path) -> None:
         """Write the camera to a JSON file."""
-        data = {
+        Path(path).write_text(json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> Camera:
+        """Read a camera written by save()."""
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")), str(path))
+
+    def to_dict(self) -> dict[str, Any]:
+        """The content of the JSON file, as plain Python values."""
+        return {
             "format": _FORMAT_VERSION,
             "width": self.width,
             "height": self.height,
             "matrix": self.matrix.tolist(),
             "distortion": self.distortion.tolist(),
         }
-        Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> Camera:
-        """Read a camera written by save()."""
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    def from_dict(cls, data: object, name: str = "the camera") -> Camera:
+        """Make a camera from the values of to_dict(). `name` is used in error messages."""
         if not isinstance(data, dict) or data.get("format") != _FORMAT_VERSION:
-            raise ValueError(f"{path} is not a CGLib camera file of format {_FORMAT_VERSION}")
+            raise ValueError(f"{name} is not a CGLib camera file of format {_FORMAT_VERSION}")
         missing = {"width", "height", "matrix", "distortion"} - data.keys()
         if missing:
-            raise ValueError(f"{path} has no {', '.join(sorted(missing))}")
-        return cls(data["width"], data["height"], data["matrix"], data["distortion"])
+            raise ValueError(f"{name} has no {', '.join(sorted(missing))}")
+        if type(data["width"]) is not int or type(data["height"]) is not int:
+            raise ValueError(f"{name} has a width or height that is not a whole number")
+        try:
+            return cls(data["width"], data["height"], data["matrix"], data["distortion"])
+        except (TypeError, OverflowError) as problem:
+            raise ValueError(f"{name} has a value that is not a number") from problem
 
 
 def _points(points: np.ndarray, columns: int) -> np.ndarray:

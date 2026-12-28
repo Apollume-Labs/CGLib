@@ -29,6 +29,11 @@ class Plane:
         corners = board.detect(image)
         if corners is None:
             raise ValueError("the chessboard was not found in the image")
+        return cls.from_corners(camera, board, corners)
+
+    @classmethod
+    def from_corners(cls, camera: Camera, board: Chessboard, corners: np.ndarray) -> Plane:
+        """Find the plane from the corners (N, 2) that Chessboard.detect() already found."""
         found, rotation, translation = cv2.solvePnP(
             board.points,
             corners.astype(np.float64),

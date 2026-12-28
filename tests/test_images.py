@@ -5,8 +5,10 @@ import numpy as np
 import pytest
 from conftest import BOARD, CAMERA, POSES, photo, pose
 
-from cglib import Camera, Chessboard, Plane, Undistorter, calibrate
+from cglib import Calibration, Camera, Chessboard, Plane, Undistorter, calibrate
+from cglib.calibration import calibrate_corners
 from cglib.cli import main
+from cglib.examples import EDGE_POSES, PLATE, TABLE_POSE, paint_board_on_table, plate_corners
 
 
 @pytest.fixture(scope="module")
@@ -45,6 +47,34 @@ def test_calibrate_rejects_too_few_or_mixed_images(photos):
         calibrate([], BOARD)
     with pytest.raises(ValueError, match="first image"):
         calibrate([photos[0], photos[1][:-10]], BOARD)
+
+
+def test_coverage_counts_the_corners_in_each_part(result):
+    assert result.coverage.shape == (6, 8)
+    assert result.coverage.sum() == 8 * 54
+    assert not result.coverage[0].any()  # no photo has corners at the top
+    assert result.uncovered == np.mean(result.coverage == 0) > 0.25
+    # The board of the first photo is in the middle of the picture.
+    corners = BOARD.detect(photo(*POSES[0]))
+    alone = calibrate_corners(dict.fromkeys(range(4), corners), CAMERA.size, BOARD).coverage
+    assert alone[2:4, 3:5].all()
+
+
+def test_photos_near_the_edges_cover_the_picture(photos):
+    result = calibrate([*photos, *(photo(*p) for p in EDGE_POSES)], BOARD)
+    assert result.uncovered == 0
+
+
+def test_calibration_can_be_made_without_coverage(result):
+    old = Calibration(result.camera, 0.1, {}, [])
+    assert old.uncovered == 1
+    assert old.coverage.shape == (6, 8)
+
+
+def test_calibrate_explains_corners_that_make_no_sense():
+    line = np.column_stack([np.arange(54), np.zeros(54)]) + 100.0
+    with pytest.raises(ValueError):
+        calibrate_corners(dict.fromkeys(range(4), line), CAMERA.size, BOARD)
 
 
 def test_undistort_makes_lines_straight(photos):
@@ -113,6 +143,34 @@ def test_command_line(photos, tmp_path, capsys):
     assert main(["undistort", camera, paths[0], "-o", str(tmp_path)]) == 1
     assert "would replace" in capsys.readouterr().err
     assert main(["undistort", camera, "missing.png", "-o", str(tmp_path / "out")]) == 1
+
+
+def test_calibrate_command_warns_about_parts_without_a_board(photos, tmp_path, capsys):
+    paths = [str(tmp_path / f"{i}.png") for i in range(12)]
+    for path, image in zip(paths, [*photos, *(photo(*p) for p in EDGE_POSES)], strict=True):
+        cv2.imwrite(path, image)
+    options = ["--columns", "9", "--rows", "6", "--square", "25", "-o", str(tmp_path / "c.json")]
+    assert main(["calibrate", *paths[:8], *options]) == 0
+    output = capsys.readouterr().out
+    assert "warning: 52% of the picture never had a board corner" in output
+    assert output.endswith("  . . . . . . . .\n")
+    assert main(["calibrate", *paths, *options]) == 0
+    assert "warning" not in capsys.readouterr().out
+
+
+def test_measure_command(tmp_path, capsys):
+    camera, image = str(tmp_path / "camera.json"), str(tmp_path / "board.png")
+    CAMERA.save(camera)
+    cv2.imwrite(image, photo(*TABLE_POSE, paint_board_on_table))
+    options = ["measure", camera, image, "--columns", "9", "--rows", "6", "--square", "25"]
+    a, b, c, _ = plate_corners()
+    assert main([*options, "--line", *map(str, [*a, *b]), "--line", *map(str, [*b, *c])]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    measured = [float(line.split(": ")[1]) for line in lines]
+    assert measured == pytest.approx(PLATE, abs=0.2)
+
+    assert main([*options, "--line", "10", "10", "2000", "10"]) == 1
+    assert "outside the 960x720 image" in capsys.readouterr().err
 
 
 def test_detect_accepts_common_image_types(photos):

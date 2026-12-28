@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
@@ -13,6 +13,8 @@ from cglib.camera import Camera
 from cglib.chessboard import Chessboard
 
 MIN_VIEWS = 4
+COVERAGE_SHAPE = (6, 8)  # rows and columns of the coverage grid
+LARGE_GAP = 0.25  # share of the picture without corners that deserves a warning
 
 
 @dataclass(frozen=True, eq=False)
@@ -23,12 +25,20 @@ class Calibration:
     error: root mean square reprojection error over all corners, in pixels.
     view_errors: the same error for each image used, by image index.
     rejected: indexes of the images where the board was not found.
+    coverage: number of board corners seen in each part of the picture, over all the images
+        used. The picture is divided into 6 rows and 8 columns.
     """
 
     camera: Camera
     error: float
     view_errors: dict[int, float]
     rejected: list[int]
+    coverage: np.ndarray = field(default_factory=lambda: np.zeros(COVERAGE_SHAPE, dtype=int))
+
+    @property
+    def uncovered(self) -> float:
+        """Share of the picture, from 0 to 1, where no board corner was ever seen."""
+        return float(np.mean(self.coverage == 0))
 
 
 def calibrate(images: Iterable[np.ndarray | str | Path], board: Chessboard) -> Calibration:
@@ -53,24 +63,55 @@ def calibrate(images: Iterable[np.ndarray | str | Path], board: Chessboard) -> C
         else:
             corners[index] = found
 
-    if size is None or len(corners) < MIN_VIEWS:
+    return calibrate_corners(corners, size or (0, 0), board, rejected)
+
+
+def calibrate_corners(
+    corners: Mapping[int, np.ndarray],
+    size: tuple[int, int],
+    board: Chessboard,
+    rejected: Iterable[int] = (),
+) -> Calibration:
+    """Calibrate from corners that Chessboard.detect() already found, by image index.
+
+    size: (width, height) of the images.
+    rejected: indexes of the images without a board, copied to the result.
+    """
+    if len(corners) < MIN_VIEWS:
         raise ValueError(
             f"the board was found in {len(corners)} image(s), at least {MIN_VIEWS} are needed"
         )
 
-    error, matrix, distortion, _, _, _, _, view_errors = cv2.calibrateCameraExtended(
-        [board.points] * len(corners),
-        [found.reshape(-1, 1, 2).astype(np.float32) for found in corners.values()],
-        size,
-        np.eye(3),  # filled by OpenCV, not used as a first guess
-        np.zeros(5),
-    )
+    try:
+        error, matrix, distortion, _, _, _, _, view_errors = cv2.calibrateCameraExtended(
+            [board.points] * len(corners),
+            [found.reshape(-1, 1, 2).astype(np.float32) for found in corners.values()],
+            size,
+            np.eye(3),  # filled by OpenCV, not used as a first guess
+            np.zeros(5),
+        )
+    except cv2.error as problem:
+        raise ValueError(
+            "the camera could not be computed, use photos with the board tilted in different ways"
+        ) from problem
     return Calibration(
         camera=Camera(size[0], size[1], matrix, distortion),
         error=float(error),
         view_errors=dict(zip(corners, view_errors.ravel().tolist(), strict=True)),
-        rejected=rejected,
+        rejected=list(rejected),
+        coverage=_coverage(corners.values(), size),
     )
+
+
+def _coverage(corners: Iterable[np.ndarray], size: tuple[int, int]) -> np.ndarray:
+    rows, columns = COVERAGE_SHAPE
+    grid = np.zeros(COVERAGE_SHAPE, dtype=int)
+    for found in corners:
+        # Pixel centres are at whole numbers, so the image starts at -0.5.
+        cells = np.floor((found + 0.5) / size * (columns, rows)).astype(int)
+        cells = np.clip(cells, 0, (columns - 1, rows - 1))
+        np.add.at(grid, (cells[:, 1], cells[:, 0]), 1)
+    return grid
 
 
 def read_image(path: str | Path) -> np.ndarray:

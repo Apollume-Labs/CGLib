@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import cv2
 import numpy as np
+
+from cglib import printing
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,19 @@ class Chessboard:
             gray, (self.columns, self.rows), flags=cv2.CALIB_CB_ACCURACY
         )
         return corners.reshape(-1, 2) if found else None
+
+    def to_svg(self) -> str:
+        """The board as an SVG drawing in true size. square_size must be in millimetres."""
+        return printing.svg(self.columns, self.rows, self.square_size)
+
+    def save_svg(self, path: str | Path) -> None:
+        """Write a board to print, in true size. square_size must be in millimetres."""
+        Path(path).write_text(self.to_svg(), encoding="utf-8")
+
+    @property
+    def paper(self) -> str:
+        """One or two sentences with the paper that save_svg() needs."""
+        return printing.paper_note(self.columns, self.rows, self.square_size)
 
 
 def _to_gray(image: np.ndarray) -> np.ndarray:
