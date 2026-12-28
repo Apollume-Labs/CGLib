@@ -8,14 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    uses: ./.github/workflows/tests.yml
-
-  release:
-    needs: tests
+  version:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -25,10 +19,41 @@ jobs:
           grep -qxF "version = \"${TAG#v}\"" pyproject.toml
           grep -qxF "__version__ = \"${TAG#v}\"" cglib/__init__.py
           grep -qxF "## ${TAG#v}" CHANGELOG.md
-      - uses: actions/setup-python@v7
+
+  tests:
+    needs: version
+    uses: ./.github/workflows/tests.yml
+
+  # PyPI checks the identity of this workflow and environment, so no token is stored.
+  pypi:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/apollume-cglib/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          python-version: "3.13"
-      - run: pip install build && python -m build
+          name: package
+          path: dist/
+      # Fixed to one commit, because this step has the right to publish.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist/
       - name: Publish the release with its part of the changelog
         env:
           GH_TOKEN: ${{ github.token }}

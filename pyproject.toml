@@ -3,8 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cglib"
-version = "0.1.0"
+# "cglib" on PyPI belongs to another project. The import name and the command stay "cglib".
+name = "apollume-cglib"
+version = "0.2.0"
 description = "A lightweight Camera Geometry Library for calibration, undistortion and measuring on a plane"
 readme = "README.md"
 # The web app contains the Geist font, which has its own licence.

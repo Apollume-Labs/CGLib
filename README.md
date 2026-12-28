@@ -1,4 +1,4 @@
-![Apollume CGLib. Calibrate a camera, remove lens distortion and measure on a flat surface. Created by Zakariae Mrabet.](.github/images/banner.png)
+![Apollume CGLib. Calibrate a camera, remove lens distortion and measure on a flat surface. Created by Zakariae Mrabet.](https://raw.githubusercontent.com/Apollume-Labs/CGLib/main/.github/images/banner.png)
 
 # CGLib
 
@@ -15,12 +15,12 @@ Use it from Python, from the command line, or in a [web app](#web-app) that runs
 ## Install
 
 ```bash
-pip install git+https://github.com/Apollume-Labs/CGLib
+pip install apollume-cglib
 ```
 
 You need Python 3.10 or newer.
 
-CGLib is not on PyPI. `pip install cglib` installs a different project with the same name.
+In Python, the name is `cglib`: `import cglib`. Do not run `pip install cglib`, which installs a different project with the same name.
 
 ## Web app
 
@@ -28,7 +28,7 @@ CGLib is not on PyPI. `pip install cglib` installs a different project with the 
 cglib web
 ```
 
-![The web app after a calibration with the example photos. It shows the error of each photo, the average error and where the board was seen.](.github/images/web-app.png)
+![The web app after a calibration with the example photos. It shows the error of each photo, the average error and where the board was seen.](https://raw.githubusercontent.com/Apollume-Labs/CGLib/main/.github/images/web-app.png)
 
 Your browser opens a page with three steps: calibrate, correct and measure. You don't need to write Python. "Try with example photos" draws artificial photos, so you can try every step without a camera.
 
@@ -125,7 +125,7 @@ The tests draw artificial photos of a chessboard with a known camera, then check
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and commit rules, and for good first contributions. Report security problems as described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+See [CONTRIBUTING.md](https://github.com/Apollume-Labs/CGLib/blob/main/CONTRIBUTING.md) for the branch and commit rules, and for good first contributions. Report security problems as described in [SECURITY.md](https://github.com/Apollume-Labs/CGLib/blob/main/SECURITY.md). Changes are listed in [CHANGELOG.md](https://github.com/Apollume-Labs/CGLib/blob/main/CHANGELOG.md).
 
 ## About
 
@@ -135,4 +135,4 @@ More from Apollume: [tinytransformer](https://github.com/Apollume-Labs/tinytrans
 
 ## License
 
-[MIT](LICENSE). The web app contains the Geist font, under the [SIL Open Font License](cglib/web/static/Geist-LICENSE.txt).
+[MIT](https://github.com/Apollume-Labs/CGLib/blob/main/LICENSE). The web app contains the Geist font, under the [SIL Open Font License](https://github.com/Apollume-Labs/CGLib/blob/main/cglib/web/static/Geist-LICENSE.txt).
