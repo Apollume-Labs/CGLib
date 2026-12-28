@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- `cglib web`: a web app on your own computer to calibrate, correct pictures and measure, with example photos
+- `cglib board` and `Chessboard.save_svg`: a chessboard to print, in true size
+- `cglib measure`: distances between pixels on a flat surface
+- `Calibration.coverage` and `Calibration.uncovered`: where the board was seen. `cglib calibrate` warns when a large part of the picture was never covered
+- `Plane.from_corners`, `Camera.contains`, `Camera.to_dict` and `Camera.from_dict`
+- `cglib.examples`: artificial photos from a known camera
+- A camera file with a width or height that is not a whole number gives a clear error
+
 ## 0.1.0
 
 First release.

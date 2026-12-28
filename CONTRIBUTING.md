@@ -40,9 +40,10 @@ When a change breaks code that uses CGLib, add `!` after the type, such as `feat
 
 ## Code
 
-1. Add a test for each change. `tests/conftest.py` draws photos from a camera with known parameters, so a test can compare with the true answer. Coverage must stay at 95% or more.
+1. Add a test for each change. `cglib/examples.py` draws photos from a camera with known parameters, so a test can compare with the true answer. Coverage must stay at 95% or more.
 2. Every public function has type hints and a docstring.
-3. Do not add photos from a client or a workplace to this repository.
+3. The web app uses no build step, no other package and nothing from the internet. `cglib/web/api.py` holds the logic, `server.py` only HTTP.
+4. Do not add photos from a client or a workplace to this repository.
 
 Before you open the pull request, run `ruff format .`, `ruff check .`, `mypy` and `pytest --cov`.
 
@@ -62,5 +63,4 @@ For maintainers:
 
 - Fisheye lenses
 - ChArUco boards, which also work when part of the board is hidden
-- A command that measures between two pixels
-- A printable chessboard file
+- Moving a point in the web app after it is placed
