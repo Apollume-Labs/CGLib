@@ -69,7 +69,8 @@ def paint_board_on_table(positions: np.ndarray) -> np.ndarray:
 
 def _table(positions: np.ndarray) -> np.ndarray:
     to_line = np.abs((positions + TABLE_LINES / 2) % TABLE_LINES - TABLE_LINES / 2)
-    return np.where(to_line.min(axis=1) < 0.8, 70.0, 120.0)
+    table: np.ndarray = np.where(to_line.min(axis=1) < 0.8, 70.0, 120.0)
+    return table
 
 
 def plate_corners() -> np.ndarray:
