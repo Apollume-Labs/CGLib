@@ -57,7 +57,9 @@ For maintainers:
 
 1. In a pull request, change `version` in `pyproject.toml` and `__version__` in `cglib/__init__.py`, and move the "Unreleased" lines in the changelog under the new version.
 2. After the merge, tag that commit: `git tag -a v0.2.0 -m "v0.2.0" && git push origin v0.2.0`.
-3. The release workflow runs the tests and publishes the release on GitHub.
+3. The release workflow runs the tests, then waits for a maintainer to approve the `pypi` environment. After the approval it publishes the package on PyPI and the release on GitHub.
+
+PyPI trusts the `release.yml` workflow and its `pypi` environment directly ([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)), so there is no password or token to store. Do not rename either of them without changing the publisher on PyPI. A version that is on PyPI can never be uploaded again: fix a mistake with a new version.
 
 ## Good first contributions
 

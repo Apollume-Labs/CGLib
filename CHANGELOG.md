@@ -2,8 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0
 
+- CGLib is on PyPI: `pip install apollume-cglib`. The import name stays `cglib`. If you installed 0.1.0 from GitHub, run `pip uninstall cglib` first
 - `cglib web`: a web app on your own computer to calibrate, correct pictures and measure, with example photos
 - `cglib board` and `Chessboard.save_svg`: a chessboard to print, in true size
 - `cglib measure`: distances between pixels on a flat surface

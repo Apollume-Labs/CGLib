@@ -44,10 +44,35 @@ jobs:
       - run: pip install -e ".[dev]" "${{ matrix.opencv }}"
       - run: pytest --cov --cov-report=term-missing
 
+  # The release publishes these exact files, so they are tested after a normal install.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Install the package in a new environment and run the tests on it
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl pytest
+          cp -r tests "$RUNNER_TEMP/tests"
+          cd "$RUNNER_TEMP"
+          venv/bin/cglib board --columns 9 --rows 6 --square 20 -o board.svg
+          venv/bin/pytest tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+
   # One name to require in the branch rules, whatever the matrix contains.
   all-tests:
     if: always()
-    needs: [style, test]
+    needs: [style, test, package]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.style.result }} ${{ needs.test.result }}" = "success success"
+      - run: test "${{ needs.style.result }} ${{ needs.test.result }} ${{ needs.package.result }}" = "success success success"

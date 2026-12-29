@@ -35,7 +35,8 @@ class Chessboard:
         """3D position of each inner corner on the board (N, 3), with z = 0."""
         x, y = np.meshgrid(np.arange(self.columns), np.arange(self.rows))
         grid = np.column_stack([x.ravel(), y.ravel(), np.zeros(x.size)])
-        return (grid * self.square_size).astype(np.float32)
+        points: np.ndarray = (grid * self.square_size).astype(np.float32)
+        return points
 
     def detect(self, image: np.ndarray) -> np.ndarray | None:
         """Pixel position of each inner corner (N, 2), or None if the board is not found."""
