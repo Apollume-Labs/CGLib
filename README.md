@@ -1,6 +1,6 @@
 ![Apollume CGLib. Calibrate a camera, remove lens distortion and measure on a flat surface. Created by Zakariae Mrabet.](https://raw.githubusercontent.com/Apollume-Labs/CGLib/main/.github/images/banner.png)
 
-# CGLib
+# CGLib: camera calibration and measurement in Python
 
 [![tests](https://github.com/Apollume-Labs/CGLib/actions/workflows/tests.yml/badge.svg)](https://github.com/Apollume-Labs/CGLib/actions/workflows/tests.yml)
 
